@@ -103,7 +103,7 @@
   <div class="boot-flash" aria-hidden="true"></div>
 
   <div class="frame">
-    <video id="gameVideo" src="/assets/game/game-demo.mp4?v=2" controls loop playsinline preload="auto"></video>
+    <video id="gameVideo" src="/assets/game/game-demo.mp4?v=3" controls loop playsinline preload="auto"></video>
   </div>
 
   <script>
@@ -119,10 +119,15 @@
       function reveal() {
         if (revealed) return;
         revealed = true;
-        if (!flash) return;
+        if (!flash) {
+          playWithSound();
+          return;
+        }
         flash.classList.add('is-done');
         setTimeout(function(){
           if (flash && flash.parentNode) flash.parentNode.removeChild(flash);
+          // 白光完全散去后再开始播放
+          playWithSound();
         }, 900);
       }
 
@@ -149,7 +154,6 @@
       function startWhenReady() {
         if (started || !bufferedEnough()) return;
         started = true;
-        playWithSound();
         reveal();
       }
 
