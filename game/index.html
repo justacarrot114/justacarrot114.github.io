@@ -34,16 +34,12 @@
       z-index: 999;
       background: #ffffff;
       pointer-events: none;
-      animation: boot-flash 0.95s steps(6, end) forwards;
+      opacity: 1;
+      transition: opacity 0.8s steps(6, end);
     }
 
-    @keyframes boot-flash {
-      0%, 40% {
-        opacity: 1;
-      }
-      100% {
-        opacity: 0;
-      }
+    .boot-flash.is-done {
+      opacity: 0;
     }
 
     .frame {
@@ -113,7 +109,26 @@
   <script>
     (function(){
       var video = document.getElementById('gameVideo');
+      var flash = document.querySelector('.boot-flash');
       if (!video) return;
+
+      var startedAt = Date.now();
+      var MIN_FLASH = 1400;   // 白光至少停留时间
+      var MAX_FLASH = 20000;  // 视频一直无法播放时的兜底
+      var revealed = false;
+
+      function reveal() {
+        if (revealed) return;
+        revealed = true;
+        var wait = Math.max(0, MIN_FLASH - (Date.now() - startedAt));
+        setTimeout(function(){
+          if (!flash) return;
+          flash.classList.add('is-done');
+          setTimeout(function(){
+            if (flash && flash.parentNode) flash.parentNode.removeChild(flash);
+          }, 900);
+        }, wait);
+      }
 
       function playWithSound() {
         video.muted = false;
@@ -129,6 +144,15 @@
       }
 
       playWithSound();
+
+      // 等视频能真正开始播放后再撤掉白光，避免露出黑屏
+      if (video.readyState >= 3) {
+        reveal();
+      } else {
+        video.addEventListener('canplay', reveal, { once: true });
+        video.addEventListener('error', reveal, { once: true });
+        setTimeout(reveal, MAX_FLASH);
+      }
 
       // 用户首次与页面交互时再次尝试开启声音
       document.addEventListener('pointerdown', function(){

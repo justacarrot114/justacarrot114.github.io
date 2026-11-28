@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#000000">
   <link rel="shortcut icon" href="/favicon.png">
   <link rel="preload" href="/assets/fonts/fusion-pixel-12.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/pet/carrot-photo.png?v=2" as="image" fetchpriority="high">
   <style>
     @font-face {
       font-family: "Fusion Pixel";
@@ -225,7 +226,7 @@
     .egg-slice {
       position: absolute;
       inset: 0;
-      background-image: url("/assets/pet/carrot-photo.png?v=1");
+      background-image: url("/assets/pet/carrot-photo.png?v=2");
       background-size: 100% 100%;
       background-repeat: no-repeat;
       cursor: grab;
@@ -525,7 +526,7 @@
           }
         } catch (err) {}
       };
-      carrotProbe.src = '/assets/pet/carrot-photo.png';
+      carrotProbe.src = '/assets/pet/carrot-photo.png?v=2';
 
       var achievementShown = false;
 
