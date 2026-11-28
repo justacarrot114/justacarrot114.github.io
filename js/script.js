@@ -34,7 +34,7 @@
         $loader.remove();
       }, 520);
     };
-    var activateGif = function(index, restart){
+    var activateGif = function(index){
       var $gif = $gifs.eq(index);
       var lazySrc = $gif.attr('data-src');
 
@@ -42,15 +42,27 @@
         $gif.attr('src', lazySrc);
       }
 
-      if (restart && $gif.attr('src')) {
-        var src = $gif.attr('src');
-        $gif.attr('src', '');
-        $gif.get(0).offsetHeight;
-        $gif.attr('src', src);
-      }
-
       $gifs.removeClass('is-active');
       $gif.addClass('is-active');
+
+      // 加载动画已改为视频：只播放当前这一段
+      $gifs.each(function(){
+        if (this.tagName === 'VIDEO' && typeof this.pause === 'function') {
+          this.pause();
+        }
+      });
+
+      var el = $gif.get(0);
+      if (el && el.tagName === 'VIDEO') {
+        try {
+          el.currentTime = 0;
+        } catch (e) {}
+        el.muted = true;
+        var playPromise = el.play();
+        if (playPromise && playPromise.catch) {
+          playPromise.catch(function(){});
+        }
+      }
     };
     var scheduleNextGif = function(){
       gifTimer = setTimeout(function(){
@@ -60,7 +72,7 @@
         }
 
         gifIndex = (gifIndex + 1) % $gifs.length;
-        activateGif(gifIndex, true);
+        activateGif(gifIndex);
         scheduleNextGif();
       }, gifDurations[gifIndex] || 4500);
     };
@@ -82,7 +94,22 @@
       }
     });
 
+    activateGif(0);
+
     var waitForImage = function(img){
+      // 加载动画是视频时，等第一帧可用即可
+      if (img && img.tagName === 'VIDEO') {
+        return new Promise(function(resolve){
+          if (img.readyState >= 2) {
+            resolve();
+            return;
+          }
+
+          img.addEventListener('loadeddata', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        });
+      }
+
       return new Promise(function(resolve){
         if (!img || img.complete) {
           resolve();
