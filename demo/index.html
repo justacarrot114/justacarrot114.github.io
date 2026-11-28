@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>成就示范 - 胡萝卜的博客</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="成就弹窗示范页">
+  <meta name="theme-color" content="#000000">
+  <link rel="shortcut icon" href="/favicon.png">
+  <link rel="preload" href="/assets/fonts/fusion-pixel-12.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face {
+      font-family: "Fusion Pixel";
+      src: url("/assets/fonts/fusion-pixel-12.woff2") format("woff2");
+      font-display: swap;
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      overflow: hidden;
+      background-color: #000000;
+      background-image:
+        radial-gradient(2px 2px at 14% 22%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 28% 42%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 62% 16%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 84% 46%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 72% 78%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 20% 70%, #ffffff 50%, transparent 51%);
+      background-repeat: no-repeat;
+      color: #ffffff;
+      font-family: "Fusion Pixel", "Courier New", monospace;
+      image-rendering: pixelated;
+      -webkit-font-smoothing: none;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 14px;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 7vh 24px 22px;
+      background: #000000;
+      border: 3px solid #ffffff;
+      box-shadow:
+        0 0 0 3px #000000,
+        inset 0 0 0 3px #000000,
+        inset 0 0 0 5px #ffffff;
+    }
+
+    .demo-title {
+      font-size: 54px;
+      font-weight: 400;
+      letter-spacing: 8px;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    .demo-sub {
+      margin-top: 16px;
+      font-size: 15px;
+      letter-spacing: 3px;
+      text-align: center;
+      opacity: 0.72;
+    }
+
+    .demo-stage {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 0;
+    }
+
+    .demo-icon {
+      display: block;
+      width: 192px;
+      height: 192px;
+      image-rendering: pixelated;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .demo-tip {
+      margin-bottom: 20px;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-align: center;
+      opacity: 0.72;
+    }
+
+    .demo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .demo-btn {
+      display: inline-block;
+      padding: 10px 22px;
+      font-family: inherit;
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: 3px;
+      color: #ffffff;
+      background: #000000;
+      border: 2px solid #ffffff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .demo-btn:hover,
+    .demo-btn:focus-visible {
+      color: #000000;
+      background: #ffffff;
+      outline: none;
+    }
+
+    .back {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 8px 18px;
+      font-size: 22px;
+      line-height: 1;
+      letter-spacing: 3px;
+      text-decoration: none;
+      color: #ffffff;
+      background: transparent;
+      border: 2px solid #ffffff;
+    }
+
+    .back:hover,
+    .back:focus-visible {
+      color: #000000;
+      background: #ffffff;
+      outline: none;
+    }
+
+    .achievement {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      width: 336px;
+      max-width: calc(100vw - 40px);
+      padding: 12px 16px 12px 12px;
+      background: #000000;
+      border: 3px solid #ffffff;
+      box-shadow:
+        0 0 0 3px #000000,
+        0 0 0 5px #ffffff;
+      opacity: 0;
+      transform: translateX(calc(100% + 60px));
+      pointer-events: none;
+      transition:
+        transform 0.5s steps(8, end),
+        opacity 0.28s steps(2, end);
+      will-change: transform, opacity;
+    }
+
+    .achievement.is-show {
+      opacity: 1;
+      transform: translateX(0);
+      transition: none;
+    }
+
+    .achievement-icon {
+      display: block;
+      flex: 0 0 auto;
+      width: 64px;
+      height: 64px;
+      margin-right: 12px;
+      image-rendering: pixelated;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .achievement-text {
+      min-width: 0;
+    }
+
+    .achievement-kicker {
+      font-size: 12px;
+      letter-spacing: 3px;
+      line-height: 1;
+      opacity: 0.62;
+    }
+
+    .achievement-title {
+      margin-top: 7px;
+      font-size: 21px;
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+
+    .achievement-desc {
+      margin-top: 7px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      line-height: 1;
+      opacity: 0.8;
+    }
+
+    @media (max-width: 640px) {
+      .screen {
+        inset: 8px;
+        padding: 6vh 14px 122px;
+      }
+
+      .demo-title {
+        font-size: 34px;
+        letter-spacing: 5px;
+      }
+
+      .demo-sub {
+        margin-top: 12px;
+        font-size: 13px;
+        letter-spacing: 2px;
+      }
+
+      .demo-icon {
+        width: 128px;
+        height: 128px;
+      }
+
+      .demo-tip {
+        font-size: 12px;
+      }
+
+      .demo-btn {
+        font-size: 18px;
+        padding: 9px 18px;
+      }
+
+      .back {
+        font-size: 20px;
+      }
+
+      .achievement {
+        right: 14px;
+        bottom: 14px;
+        width: 240px;
+        padding: 10px 12px 10px 10px;
+      }
+
+      .achievement-icon {
+        width: 64px;
+        height: 64px;
+        margin-right: 10px;
+      }
+
+      .achievement-title {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="screen">
+    <h1 class="demo-title">成就示范</h1>
+    <p class="demo-sub">平均分！ · 完美的两半</p>
+
+    <div class="demo-stage">
+      <img class="demo-icon" src="/assets/pet/achievement-carrot.png?v=1" alt="像素风格发光胡萝卜成就图标">
+    </div>
+
+    <p class="demo-tip">获取方式：在 SETTING 页把胡萝卜平均切成两半</p>
+
+    <div class="demo-actions">
+      <button class="demo-btn" id="play" type="button">播放成就</button>
+      <a class="demo-btn" href="/setting/">去 SETTING</a>
+    </div>
+
+    <a class="back" href="/">返回</a>
+  </main>
+
+  <div class="achievement" id="achievement" role="status" aria-live="polite">
+    <img class="achievement-icon" src="/assets/pet/achievement-carrot.png?v=1" alt="" draggable="false">
+    <div class="achievement-text">
+      <div class="achievement-kicker">成就已解锁</div>
+      <div class="achievement-title">平均分！</div>
+      <div class="achievement-desc">完美的两半</div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      var card = document.getElementById('achievement');
+      var playBtn = document.getElementById('play');
+      if (!card || !playBtn) return;
+
+      var hideTimer = null;
+
+      function play() {
+        if (hideTimer) clearTimeout(hideTimer);
+        card.classList.remove('is-show');
+        void card.offsetWidth;
+        card.classList.add('is-show');
+        hideTimer = setTimeout(function(){
+          card.classList.remove('is-show');
+          hideTimer = null;
+        }, 5000);
+      }
+
+      playBtn.addEventListener('click', play);
+      setTimeout(play, 600);
+    })();
+  </script>
+</body>
+</html>

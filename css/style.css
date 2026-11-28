@@ -489,6 +489,7 @@ body {
   margin: 50px 0;
 }
 .article-inner {
+  position: relative;
   overflow: hidden;
 }
 .article-meta:before,
@@ -531,6 +532,18 @@ body {
 }
 a.article-title:hover {
   color: #34495e;
+}
+/* 让整张文章卡片都可点击进入文章，卡片内的链接单独置顶保留原功能 */
+a.article-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.article-entry a,
+.article-footer a {
+  position: relative;
+  z-index: 2;
 }
 .article-entry {
   color: #555;
@@ -1812,7 +1825,6 @@ body::before {
   border: 0;
   background: transparent;
   cursor: pointer;
-  animation: blog-pet-float 3s ease-in-out infinite;
 }
 
 .blog-pet-goose {
@@ -1821,6 +1833,7 @@ body::before {
   height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
+  transform: scaleX(-1);
   filter: drop-shadow(0 8px 10px rgba(52,73,94,0.18));
 }
 
@@ -1887,15 +1900,6 @@ body::before {
   background-clip: text;
   text-shadow: 0 0 8px rgba(255,255,255,0.9), 0 0 14px rgba(255,45,85,0.65);
   animation: rainbow-sparkle 1.15s linear infinite;
-}
-
-@keyframes blog-pet-float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-7px);
-  }
 }
 
 #sidebar-tools {

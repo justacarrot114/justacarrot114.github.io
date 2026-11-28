@@ -304,6 +304,73 @@
       }
     }
 
+    .achievement {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      width: 336px;
+      max-width: calc(100vw - 40px);
+      padding: 12px 16px 12px 12px;
+      background: #000000;
+      border: 3px solid #ffffff;
+      box-shadow:
+        0 0 0 3px #000000,
+        0 0 0 5px #ffffff;
+      opacity: 0;
+      transform: translateX(calc(100% + 60px));
+      pointer-events: none;
+      transition:
+        transform 0.5s steps(8, end),
+        opacity 0.28s steps(2, end);
+      will-change: transform, opacity;
+    }
+
+    .achievement.is-show {
+      opacity: 1;
+      transform: translateX(0);
+      transition: none;
+    }
+
+    .achievement-icon {
+      display: block;
+      flex: 0 0 auto;
+      width: 64px;
+      height: 64px;
+      margin-right: 12px;
+      image-rendering: pixelated;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .achievement-text {
+      min-width: 0;
+    }
+
+    .achievement-kicker {
+      font-size: 12px;
+      letter-spacing: 3px;
+      line-height: 1;
+      opacity: 0.62;
+    }
+
+    .achievement-title {
+      margin-top: 7px;
+      font-size: 21px;
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+
+    .achievement-desc {
+      margin-top: 7px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      line-height: 1;
+      opacity: 0.8;
+    }
+
     @media (max-width: 640px) {
       .screen {
         inset: 8px;
@@ -326,6 +393,23 @@
       .egg-burst {
         width: 240px;
         height: 240px;
+      }
+
+      .achievement {
+        right: 14px;
+        bottom: 96px;
+        width: 240px;
+        padding: 10px 12px 10px 10px;
+      }
+
+      .achievement-icon {
+        width: 64px;
+        height: 64px;
+        margin-right: 10px;
+      }
+
+      .achievement-title {
+        font-size: 18px;
       }
     }
   </style>
@@ -360,12 +444,22 @@
     </div>
   </div>
 
+  <div class="achievement" id="achievement" role="status" aria-live="polite">
+    <img class="achievement-icon" src="/assets/pet/achievement-carrot.png?v=1" alt="" draggable="false">
+    <div class="achievement-text">
+      <div class="achievement-kicker">成就已解锁</div>
+      <div class="achievement-title">平均分！</div>
+      <div class="achievement-desc">完美的两半</div>
+    </div>
+  </div>
+
   <script>
     (function(){
       var note = document.getElementById('note');
       var eggFloat = document.getElementById('eggFloat');
       var slicesEl = document.getElementById('eggSlices');
-      if (!note || !eggFloat || !slicesEl) return;
+      var achievementEl = document.getElementById('achievement');
+      if (!note || !eggFloat || !slicesEl || !achievementEl) return;
 
       note.addEventListener('click', function(){
         if (note.classList.contains('is-falling')) return;
@@ -379,6 +473,122 @@
       var GAP = 5;
       var tiles = [];
       var zTop = 1;
+      var lastFirstCut = null;
+
+      // 读取胡萝卜照片，找出橙色根部的面积重心，用来判定“平均分”
+      var carrotPixels = null;
+      var carrotW = 0;
+      var carrotH = 0;
+      var rootCenter = null;
+      var rootTotal = 0;
+      var pendingEvenCheck = null;
+
+      var carrotProbe = new Image();
+      carrotProbe.onload = function(){
+        var W = 160;
+        var H = Math.max(1, Math.round(carrotProbe.naturalHeight / carrotProbe.naturalWidth * W));
+        var cv = document.createElement('canvas');
+        cv.width = W;
+        cv.height = H;
+        var ctx = cv.getContext('2d');
+        ctx.drawImage(carrotProbe, 0, 0, W, H);
+        try {
+          var data = ctx.getImageData(0, 0, W, H).data;
+          var count = 0;
+          var sx = 0;
+          var sy = 0;
+          for (var y = 0; y < H; y++) {
+            for (var x = 0; x < W; x++) {
+              var i = (y * W + x) * 4;
+              var r = data[i];
+              var g = data[i + 1];
+              var b = data[i + 2];
+              var a = data[i + 3];
+              if (a > 100 && r > 150 && g > 55 && g < 185 && b < 120 && r > g + 55) {
+                count++;
+                sx += x + 0.5;
+                sy += y + 0.5;
+              }
+            }
+          }
+          if (count) {
+            rootCenter = { x: sx / count / W * 100, y: sy / count / H * 100 };
+            rootTotal = count;
+          }
+          carrotPixels = data;
+          carrotW = W;
+          carrotH = H;
+          if (pendingEvenCheck) {
+            var pc = pendingEvenCheck;
+            pendingEvenCheck = null;
+            checkEvenCut(pc);
+          }
+        } catch (err) {}
+      };
+      carrotProbe.src = '/assets/pet/carrot-photo.png';
+
+      var achievementShown = false;
+
+      function unlockAchievement() {
+        if (achievementShown) return;
+        achievementShown = true;
+        achievementEl.classList.add('is-show');
+        setTimeout(function(){
+          achievementEl.classList.remove('is-show');
+        }, 5000);
+      }
+
+      function isRootPixel(data, i) {
+        var r = data[i];
+        var g = data[i + 1];
+        var b = data[i + 2];
+        return data[i + 3] > 100 && r > 150 && g > 55 && g < 185 && b < 120 && r > g + 55;
+      }
+
+      // 判定这一刀是否大致穿过萝卜根部的重心（两侧面积接近，允许误差）
+      function checkEvenCut(cut) {
+        if (!carrotPixels || !rootCenter) {
+          pendingEvenCheck = cut;
+          return;
+        }
+        var r = slicesEl.getBoundingClientRect();
+        var w = r.width;
+        var h = r.height;
+        if (!w || !h) return;
+
+        var x1 = cut.x1 / 100 * w;
+        var y1 = cut.y1 / 100 * h;
+        var x2 = cut.x2 / 100 * w;
+        var y2 = cut.y2 / 100 * h;
+        var dx = x2 - x1;
+        var dy = y2 - y1;
+        var len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 1e-4) return;
+
+        var cx = rootCenter.x / 100 * w;
+        var cy = rootCenter.y / 100 * h;
+        var dist = Math.abs(dx * (cy - y1) - dy * (cx - x1)) / len;
+        if (dist > w * 0.07) return;
+
+        var nx = -dy / len;
+        var ny = dx / len;
+        var sideA = 0;
+        var sideB = 0;
+        for (var y = 0; y < carrotH; y++) {
+          for (var x = 0; x < carrotW; x++) {
+            var i = (y * carrotW + x) * 4;
+            if (!isRootPixel(carrotPixels, i)) continue;
+            var px = (x + 0.5) / carrotW * w;
+            var py = (y + 0.5) / carrotH * h;
+            if (nx * (px - x1) + ny * (py - y1) >= 0) sideA++;
+            else sideB++;
+          }
+        }
+        if (!sideA || !sideB) return;
+        if (sideA < rootTotal * 0.1 || sideB < rootTotal * 0.1) return;
+        if (Math.min(sideA, sideB) / Math.max(sideA, sideB) < 0.6) return;
+        unlockAchievement();
+      }
 
       function clipPathOf(poly) {
         return 'polygon(' + poly.map(function(p){
@@ -522,6 +732,7 @@
 
       function cut(tile, x1, y1, x2, y2) {
         if (tiles.length >= MAX_TILES) return false;
+        var wasSingle = tiles.length === 1;
 
         var r = slicesEl.getBoundingClientRect();
         var w = r.width;
@@ -585,6 +796,15 @@
         setTimeout(function(){
           if (flash.parentNode) flash.parentNode.removeChild(flash);
         }, 400);
+
+        if (wasSingle) {
+          lastFirstCut = {
+            x1: lAx / w * 100,
+            y1: lAy / h * 100,
+            x2: lBx / w * 100,
+            y2: lBy / h * 100
+          };
+        }
 
         return true;
       }
@@ -698,6 +918,9 @@
         for (var j = 0; j < targets.length; j++) {
           if (tiles.length >= MAX_TILES) break;
           if (cut(targets[j], x1, y1, x2, y2)) any = true;
+        }
+        if (any && tiles.length === 2 && lastFirstCut) {
+          checkEvenCut(lastFirstCut);
         }
         return any;
       }
