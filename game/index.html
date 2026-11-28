@@ -42,8 +42,63 @@
       opacity: 0;
     }
 
+    /* 加载页上的方块：白色背景上不规则漂移、逐渐离场 */
+    .loading-tiles {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .loading-tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      background-size: cover;
+      background-position: center;
+      border: 2px solid #111111;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.12);
+      image-rendering: pixelated;
+      will-change: transform, opacity;
+    }
+
+    /* 下落的小方块：只在画面外围，不挡视频 */
+    .meme-rain {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .meme-rain.is-paused .meme-tile {
+      animation-play-state: paused;
+    }
+
+    .meme-tile {
+      position: absolute;
+      top: -140px;
+      background-size: cover;
+      background-position: center;
+      border: 2px solid #ffffff;
+      box-shadow: 3px 3px 0 rgba(255, 255, 255, 0.18);
+      image-rendering: pixelated;
+      opacity: 0.95;
+      animation: meme-fall var(--dur, 10s) linear forwards;
+      will-change: transform;
+    }
+
+    @keyframes meme-fall {
+      from {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+      }
+      to {
+        transform: translate3d(0, calc(100vh + 320px), 0) rotate(var(--rot, 20deg));
+      }
+    }
+
     .frame {
       position: relative;
+      z-index: 1;
       width: min(880px, 92vw);
       padding: 12px;
       background: #000000;
@@ -116,11 +171,109 @@
       var revealed = false;
       var started = false;
 
+      var MEMES = [
+        '/assets/memes/w1.webp?v=2',
+        '/assets/memes/w2.webp?v=2',
+        '/assets/memes/w3.webp?v=2',
+        '/assets/memes/w4.webp?v=2'
+      ];
+
+      // 加载页：方块从画面各处不规则漂移，逐渐移出屏幕
+      var stopLoadingScatter = null;
+
+      function startLoadingScatter() {
+        if (!flash) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        var layer = document.createElement('div');
+        layer.className = 'loading-tiles';
+        layer.setAttribute('aria-hidden', 'true');
+        flash.appendChild(layer);
+
+        var W = window.innerWidth;
+        var H = window.innerHeight;
+        var mobile = W < 640;
+        var MAX = mobile ? 10 : 16;
+        var tiles = [];
+        var seq = 0;
+        var running = true;
+
+        function spawn() {
+          if (!running || tiles.length >= MAX) return;
+          var s = mobile ? 40 + Math.random() * 34 : 54 + Math.random() * 62;
+          var el = document.createElement('div');
+          el.className = 'loading-tile';
+          el.style.width = s + 'px';
+          el.style.height = s + 'px';
+          el.style.backgroundImage = 'url("' + MEMES[seq++ % MEMES.length] + '")';
+
+          // 从画面中部区域出现，保证有时间漂移
+          var x = W * 0.12 + Math.random() * Math.max(1, W * 0.76 - s);
+          var y = H * 0.12 + Math.random() * Math.max(1, H * 0.76 - s);
+          // 朝屏幕外的大致方向 + 随机偏差
+          var ang = Math.atan2(y + s / 2 - H / 2, x + s / 2 - W / 2) + (Math.random() - 0.5) * 1.4;
+          var sp = 55 + Math.random() * 75;
+
+          var t = {
+            el: el,
+            x: x,
+            y: y,
+            ang: ang,
+            sp: sp,
+            phase: Math.random() * Math.PI * 2,
+            rot: Math.random() * 360,
+            vr: Math.random() * 100 - 50,
+            born: performance.now(),
+            life: 10000 + Math.random() * 4000
+          };
+
+          el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + t.rot + 'deg)';
+          layer.appendChild(el);
+          tiles.push(t);
+        }
+
+        var last = performance.now();
+        function frame(now) {
+          if (!document.documentElement.contains(layer)) return;
+          var dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          for (var i = tiles.length - 1; i >= 0; i--) {
+            var t = tiles[i];
+            var age = now - t.born;
+            // 主方向朝外，叠加横向摆动形成不规则曲线
+            var sway = Math.sin(age / 650 + t.phase) * 34;
+            t.x += (Math.cos(t.ang) * t.sp - Math.sin(t.ang) * sway) * dt;
+            t.y += (Math.sin(t.ang) * t.sp + Math.cos(t.ang) * sway) * dt;
+            t.rot += t.vr * dt;
+            var fade = age > t.life - 800 ? Math.max(0, (t.life - age) / 800) : 1;
+            t.el.style.transform = 'translate3d(' + t.x.toFixed(1) + 'px,' + t.y.toFixed(1) + 'px,0) rotate(' + t.rot.toFixed(1) + 'deg)';
+            t.el.style.opacity = fade.toFixed(2);
+            if (age > t.life || t.x < -160 || t.x > W + 160 || t.y < -160 || t.y > H + 160) {
+              t.el.remove();
+              tiles.splice(i, 1);
+            }
+          }
+          requestAnimationFrame(frame);
+        }
+
+        var burst = mobile ? 8 : 12;
+        for (var i = 0; i < burst; i++) spawn();
+        var timer = setInterval(spawn, 300);
+        requestAnimationFrame(frame);
+
+        return function stop() {
+          running = false;
+          clearInterval(timer);
+        };
+      }
+
       function reveal() {
         if (revealed) return;
         revealed = true;
+        if (stopLoadingScatter) stopLoadingScatter();
         if (!flash) {
           playWithSound();
+          setTimeout(startMemeRain, 1200);
           return;
         }
         flash.classList.add('is-done');
@@ -128,7 +281,64 @@
           if (flash && flash.parentNode) flash.parentNode.removeChild(flash);
           // 白光完全散去后再开始播放
           playWithSound();
+          // 视频开始后再加载下落方块，避免抢带宽
+          setTimeout(startMemeRain, 1200);
         }, 900);
+      }
+
+      // 下落的小方块（素材按需加载，不影响视频首屏）
+      var rainStarted = false;
+
+      function startMemeRain() {
+        if (rainStarted) return;
+        rainStarted = true;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        var layer = document.createElement('div');
+        layer.className = 'meme-rain';
+        layer.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(layer);
+
+        var mobile = window.innerWidth < 640;
+        var MAX = mobile ? 5 : 11;
+        var sizeMin = mobile ? 40 : 52;
+        var sizeMax = mobile ? 68 : 100;
+        var count = 0;
+        var seq = 0;
+
+        function spawn(initial) {
+          if (document.hidden || count >= MAX) return;
+          var el = document.createElement('div');
+          el.className = 'meme-tile';
+          var s = Math.round(sizeMin + Math.random() * (sizeMax - sizeMin));
+          el.style.width = s + 'px';
+          el.style.height = s + 'px';
+          el.style.left = (Math.random() * 96) + 'vw';
+          el.style.setProperty('--dur', (8 + Math.random() * 8).toFixed(1) + 's');
+          el.style.setProperty('--rot', (Math.random() * 60 - 30).toFixed(0) + 'deg');
+          // 首屏先铺几块在半空，避免一开始太稀疏
+          if (initial) el.style.animationDelay = (-Math.random() * 6).toFixed(1) + 's';
+          el.style.backgroundImage = 'url("' + MEMES[seq++ % MEMES.length] + '")';
+          el.addEventListener('animationend', function(){
+            el.remove();
+            count--;
+          }, { once: true });
+          layer.appendChild(el);
+          count++;
+        }
+
+        function loop() {
+          spawn(false);
+          setTimeout(loop, 420 + Math.random() * 520);
+        }
+
+        var burst = mobile ? 3 : 6;
+        for (var i = 0; i < burst; i++) spawn(true);
+        loop();
+
+        document.addEventListener('visibilitychange', function(){
+          layer.classList.toggle('is-paused', document.hidden);
+        });
       }
 
       function playWithSound() {
@@ -161,6 +371,9 @@
       video.addEventListener('canplay', startWhenReady);
       video.addEventListener('loadeddata', startWhenReady);
       video.addEventListener('error', reveal, { once: true });
+
+      // 页面一出现就在白底上撒方块
+      stopLoadingScatter = startLoadingScatter();
 
       // 白光＝加载页：缓冲够 2 秒后开播并退场
       var poll = setInterval(function(){
