@@ -113,8 +113,8 @@
       if (!video) return;
 
       var startedAt = Date.now();
-      var MIN_FLASH = 1400;   // 白光至少停留时间
-      var MAX_FLASH = 20000;  // 视频一直无法播放时的兜底
+      var MIN_FLASH = 2000;   // 白光至少停留时间
+      var MAX_FLASH = 5000;   // 最多等 5 秒，视频能播则提前显示
       var revealed = false;
 
       function reveal() {
