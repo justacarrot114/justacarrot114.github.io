@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>404 · 信号丢失</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="页面不存在">
+  <meta name="theme-color" content="#000000">
+  <link rel="shortcut icon" href="/favicon.png">
+  <link rel="preload" href="/assets/fonts/fusion-pixel-12.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face {
+      font-family: "Fusion Pixel";
+      src: url("/assets/fonts/fusion-pixel-12.woff2") format("woff2");
+      font-display: swap;
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      overflow: hidden;
+      background: #000000;
+      color: #ffffff;
+      font-family: "Fusion Pixel", "Courier New", "SimHei", monospace;
+      image-rendering: pixelated;
+      -webkit-font-smoothing: none;
+      text-rendering: optimizeSpeed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* 与主页一致的 1bit 星空背景 */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      background-color: #000000;
+      background-image:
+        radial-gradient(2px 2px at 12% 18%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 24% 34%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 38% 12%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 56% 26%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 68% 40%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 86% 48%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 8% 62%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 46% 58%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 92% 72%, #ffffff 50%, transparent 51%),
+        radial-gradient(2px 2px at 16% 84%, #ffffff 50%, transparent 51%);
+      background-repeat: no-repeat;
+    }
+
+    /* 四角像素边框 */
+    .frame {
+      position: fixed;
+      inset: 12px;
+      border: 2px solid #ffffff;
+      pointer-events: none;
+    }
+
+    .frame::before,
+    .frame::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #ffffff;
+    }
+
+    .frame::before {
+      top: -2px;
+      left: -2px;
+    }
+
+    .frame::after {
+      bottom: -2px;
+      right: -2px;
+    }
+
+    .panel {
+      position: relative;
+      z-index: 1;
+      width: min(420px, 100%);
+      padding: 28px 24px 20px;
+      background: #000000;
+      border: 3px solid #ffffff;
+      box-shadow: 8px 8px 0 #ffffff;
+      text-align: center;
+    }
+
+    .code {
+      font-size: 72px;
+      line-height: 1;
+      letter-spacing: 10px;
+      text-indent: 10px;
+    }
+
+    .en {
+      margin-top: 12px;
+      font-size: 16px;
+      letter-spacing: 6px;
+      text-indent: 6px;
+      opacity: 0.65;
+    }
+
+    .desc {
+      margin-top: 14px;
+      font-size: 14px;
+      letter-spacing: 2px;
+      opacity: 0.85;
+    }
+
+    .actions {
+      margin-top: 24px;
+      border-top: 2px solid #ffffff;
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 14px;
+      color: #ffffff;
+      font-size: 20px;
+      letter-spacing: 2px;
+      line-height: 1;
+      text-decoration: none;
+      border: 2px solid transparent;
+      transition: background-color 0.08s linear, color 0.08s linear;
+    }
+
+    .menu-item:hover,
+    .menu-item:focus-visible {
+      background: #ffffff;
+      color: #000000;
+      outline: none;
+    }
+
+    .menu-arrow {
+      flex: 0 0 auto;
+      width: 0;
+      height: 0;
+      border-top: 7px solid transparent;
+      border-bottom: 7px solid transparent;
+      border-left: 11px solid #ffffff;
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: opacity 0.08s linear, transform 0.08s linear;
+    }
+
+    .menu-item:hover .menu-arrow,
+    .menu-item:focus-visible .menu-arrow {
+      opacity: 1;
+      transform: translateX(0);
+      border-left-color: #000000;
+    }
+
+    @media (max-width: 520px) {
+      .code {
+        font-size: 56px;
+      }
+
+      .panel {
+        box-shadow: 6px 6px 0 #ffffff;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-layer" aria-hidden="true"></div>
+  <div class="frame" aria-hidden="true"></div>
+
+  <main class="panel" aria-label="页面不存在">
+    <p class="code" aria-hidden="true">404</p>
+    <h1 class="en">SIGNAL LOST</h1>
+    <p class="desc">这一页不在存档里</p>
+
+    <nav class="actions" aria-label="返回">
+      <a class="menu-item" href="/">
+        <span class="menu-arrow" aria-hidden="true"></span>
+        <span>返回标题画面</span>
+      </a>
+      <a class="menu-item" href="/blog/">
+        <span class="menu-arrow" aria-hidden="true"></span>
+        <span>读取博客存档</span>
+      </a>
+    </nav>
+  </main>
+</body>
+</html>
