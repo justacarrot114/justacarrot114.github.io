@@ -202,7 +202,7 @@
 
         function spawn() {
           if (!running || tiles.length >= MAX) return;
-          var s = mobile ? 40 + Math.random() * 34 : 54 + Math.random() * 62;
+          var s = mobile ? 46 + Math.random() * 40 : 64 + Math.random() * 72;
           var el = document.createElement('div');
           el.className = 'loading-tile';
           el.style.width = s + 'px';
