@@ -207,9 +207,9 @@
           el.style.height = s + 'px';
           el.style.backgroundImage = 'url("' + MEMES[seq++ % MEMES.length] + '")';
 
-          // 从画面中部区域出现，保证有时间漂移
-          var x = W * 0.12 + Math.random() * Math.max(1, W * 0.76 - s);
-          var y = H * 0.12 + Math.random() * Math.max(1, H * 0.76 - s);
+          // 从画面更靠中间的区域出现，再向外漂移
+          var x = W * 0.3 + Math.random() * Math.max(1, W * 0.4 - s);
+          var y = H * 0.3 + Math.random() * Math.max(1, H * 0.4 - s);
           // 朝屏幕外的大致方向 + 随机偏差
           var ang = Math.atan2(y + s / 2 - H / 2, x + s / 2 - W / 2) + (Math.random() - 0.5) * 1.4;
           var sp = 55 + Math.random() * 75;
