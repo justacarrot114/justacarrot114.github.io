@@ -112,22 +112,16 @@
       var flash = document.querySelector('.boot-flash');
       if (!video) return;
 
-      var startedAt = Date.now();
-      var MIN_FLASH = 2000;   // 白光至少停留时间
-      var MAX_FLASH = 15000;  // 极端情况下的兜底，避免永久白屏
       var revealed = false;
 
       function reveal() {
         if (revealed) return;
         revealed = true;
-        var wait = Math.max(0, MIN_FLASH - (Date.now() - startedAt));
+        if (!flash) return;
+        flash.classList.add('is-done');
         setTimeout(function(){
-          if (!flash) return;
-          flash.classList.add('is-done');
-          setTimeout(function(){
-            if (flash && flash.parentNode) flash.parentNode.removeChild(flash);
-          }, 900);
-        }, wait);
+          if (flash && flash.parentNode) flash.parentNode.removeChild(flash);
+        }, 900);
       }
 
       function playWithSound() {
@@ -145,13 +139,12 @@
 
       playWithSound();
 
-      // 等视频真正开始播放后再撤掉白光，避免露出黑屏
-      if (!video.paused && video.readyState >= 3) {
+      // 白光作为加载页：视频可以播放后立即退场
+      if (video.readyState >= 3) {
         reveal();
       } else {
-        video.addEventListener('playing', reveal, { once: true });
+        video.addEventListener('canplay', reveal, { once: true });
         video.addEventListener('error', reveal, { once: true });
-        setTimeout(reveal, MAX_FLASH);
       }
 
       // 用户首次与页面交互时再次尝试开启声音
