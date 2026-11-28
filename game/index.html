@@ -103,7 +103,7 @@
   <div class="boot-flash" aria-hidden="true"></div>
 
   <div class="frame">
-    <video id="gameVideo" src="/assets/game/game-demo.mp4?v=2" controls autoplay loop playsinline preload="auto"></video>
+    <video id="gameVideo" src="/assets/game/game-demo.mp4?v=2" controls loop playsinline preload="auto"></video>
   </div>
 
   <script>
@@ -112,7 +112,9 @@
       var flash = document.querySelector('.boot-flash');
       if (!video) return;
 
+      var BUFFER_AHEAD = 2;   // 开播前先缓冲 2 秒，保证开头流畅
       var revealed = false;
+      var started = false;
 
       function reveal() {
         if (revealed) return;
@@ -137,19 +139,35 @@
         }
       }
 
-      playWithSound();
-
-      // 白光作为加载页：视频可以播放后立即退场
-      if (video.readyState >= 3) {
-        reveal();
-      } else {
-        video.addEventListener('canplay', reveal, { once: true });
-        video.addEventListener('error', reveal, { once: true });
+      function bufferedEnough() {
+        if (video.readyState < 3) return false;
+        var b = video.buffered;
+        if (!b || !b.length) return false;
+        return b.end(b.length - 1) >= BUFFER_AHEAD;
       }
+
+      function startWhenReady() {
+        if (started || !bufferedEnough()) return;
+        started = true;
+        playWithSound();
+        reveal();
+      }
+
+      video.addEventListener('progress', startWhenReady);
+      video.addEventListener('canplay', startWhenReady);
+      video.addEventListener('loadeddata', startWhenReady);
+      video.addEventListener('error', reveal, { once: true });
+
+      // 白光＝加载页：缓冲够 2 秒后开播并退场
+      var poll = setInterval(function(){
+        if (started) { clearInterval(poll); return; }
+        startWhenReady();
+      }, 150);
+      startWhenReady();
 
       // 用户首次与页面交互时再次尝试开启声音
       document.addEventListener('pointerdown', function(){
-        if (!video.muted) return;
+        if (!started || !video.muted) return;
         video.muted = false;
         var p = video.play();
         if (p && p.catch) p.catch(function(){});
