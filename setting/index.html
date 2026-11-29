@@ -27,6 +27,9 @@
     html,
     body {
       height: 100%;
+      /* 避免移动端滑动被识别成浏览器返回/滚动，切割手势需要独占触摸 */
+      touch-action: none;
+      overscroll-behavior: none;
     }
 
     body {
