@@ -195,14 +195,14 @@
         var W = window.innerWidth;
         var H = window.innerHeight;
         var mobile = W < 640;
-        var MAX = mobile ? 10 : 16;
+        var MAX = mobile ? 14 : 16;
         var tiles = [];
         var seq = 0;
         var running = true;
 
         function spawn() {
           if (!running || tiles.length >= MAX) return;
-          var s = mobile ? 46 + Math.random() * 40 : 64 + Math.random() * 72;
+          var s = mobile ? 58 + Math.random() * 46 : 64 + Math.random() * 72;
           var el = document.createElement('div');
           el.className = 'loading-tile';
           el.style.width = s + 'px';
@@ -258,7 +258,7 @@
           requestAnimationFrame(frame);
         }
 
-        var burst = mobile ? 8 : 12;
+        var burst = 12;
         for (var i = 0; i < burst; i++) spawn();
         var timer = setInterval(spawn, 300);
         requestAnimationFrame(frame);

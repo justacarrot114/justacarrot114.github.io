@@ -20,49 +20,73 @@
     var isFirstVisit = !sessionStorage.getItem(loaderSeenKey);
     var $gifs = $loader.find('.blog-loading-gif');
     var gifIndex = 0;
-    var gifDurations = [4300, 4500, 5000];
+    // 与三段 GIF 的实际时长一致，确保每段至少完整播放一轮再切换
+    var gifDurations = [4080, 4400, 4900];
     var gifTimer = null;
+    var prefetchTimer = null;
     var isLoaderReady = false;
     var isLoaderFinished = false;
+    var gifSources = $gifs.map(function(){
+      return this.getAttribute('src') || this.getAttribute('data-src');
+    }).get();
     var finishLoadingScreen = function(){
       if (isLoaderFinished) return;
       isLoaderFinished = true;
       sessionStorage.setItem(loaderSeenKey, '1');
       clearTimeout(gifTimer);
+      clearTimeout(prefetchTimer);
       $loader.addClass('is-hidden');
       setTimeout(function(){
         $loader.remove();
       }, 520);
+      // 加载页消失后再预热音乐，避免和首屏图片抢带宽
+      waitForMusic();
     };
-    var activateGif = function(index, restart){
-      var $gif = $gifs.eq(index);
-      var lazySrc = $gif.attr('data-src');
-
-      if (lazySrc && !$gif.attr('src')) {
-        $gif.attr('src', lazySrc);
-      }
-
-      if (restart && $gif.attr('src')) {
-        var src = $gif.attr('src');
-        $gif.attr('src', '');
-        $gif.get(0).offsetHeight;
-        $gif.attr('src', src);
-      }
-
-      $gifs.removeClass('is-active');
-      $gif.addClass('is-active');
-    };
-    var scheduleNextGif = function(){
+    var scheduleNextGif = function(index){
+      clearTimeout(gifTimer);
       gifTimer = setTimeout(function(){
         if (isLoaderReady) {
           finishLoadingScreen();
           return;
         }
 
-        gifIndex = (gifIndex + 1) % $gifs.length;
-        activateGif(gifIndex, true);
-        scheduleNextGif();
-      }, gifDurations[gifIndex] || 4500);
+        gifIndex = (index + 1) % $gifs.length;
+        activateGif(gifIndex);
+      }, (gifDurations[index] || 4500) + 120);
+    };
+    var prefetchGif = function(index){
+      clearTimeout(prefetchTimer);
+      prefetchTimer = setTimeout(function(){
+        var src = gifSources[index];
+        if (src) {
+          var img = new Image();
+          img.src = src;
+        }
+      }, 1200);
+    };
+    var activateGif = function(index){
+      var $gif = $gifs.eq(index);
+      var img = $gif.get(0);
+
+      // 清掉其他 GIF 的 src，避免后台继续解码浪费资源
+      $gifs.not($gif).removeClass('is-active').removeAttr('src');
+      $gif.addClass('is-active');
+      // 重新赋值会从第一帧开始播放，切到下一张时不会截断上一张
+      if (img.getAttribute('src') !== gifSources[index]) {
+        img.setAttribute('src', gifSources[index]);
+      }
+
+      var start = function(){
+        if (isLoaderFinished) return;
+        scheduleNextGif(index);
+        prefetchGif((index + 1) % $gifs.length);
+      };
+
+      if (img.complete && img.naturalWidth) {
+        start();
+      } else {
+        $gif.one('load', start).one('error', start);
+      }
     };
 
     if (!isFirstVisit) {
@@ -73,14 +97,7 @@
       return;
     }
 
-    scheduleNextGif();
-
-    $gifs.each(function(){
-      var lazySrc = $(this).attr('data-src');
-      if (lazySrc && !this.getAttribute('src')) {
-        this.setAttribute('src', lazySrc);
-      }
-    });
+    activateGif(0);
 
     var waitForImage = function(img){
       return new Promise(function(resolve){
@@ -185,14 +202,14 @@
     visibleImages.forEach(function(img){
       img.loading = 'eager';
     });
-    var loadingImages = Array.prototype.slice.call($gifs);
+    var loadingImages = $gifs.map(function(){ return this; }).get().filter(function(img){
+      return !!img.getAttribute('src');
+    });
     var backgroundImages = getBackgroundImageUrls();
 
     var minimumShow = new Promise(function(resolve){
       setTimeout(resolve, 1400);
     });
-    // 音乐在后台预加载，不阻塞加载页面
-    waitForMusic();
 
     var pageReady = Promise.all(
       visibleImages
@@ -204,6 +221,7 @@
 
     pageReady.then(function(){
       isLoaderReady = true;
+      finishLoadingScreen();
     });
   };
 
