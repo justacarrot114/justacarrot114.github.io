@@ -17,9 +17,10 @@
     body {
       min-height: 100vh;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 24px 0;
       background-color: #000000;
       background-image:
         linear-gradient(0deg, #ffffff 1px, transparent 1px),
@@ -127,6 +128,57 @@
       right: -3px;
     }
 
+    /* 视频上方的横移横幅：整屏宽度，播放时才出现，点击进入 Demo */
+    .entry-strip {
+      position: relative;
+      z-index: 2;
+      display: block;
+      flex: 0 0 auto;
+      width: 100%;
+      height: 108px;
+      margin-bottom: 16px;
+      overflow: hidden;
+      border-top: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s steps(4, end);
+    }
+
+    body.is-playing .entry-strip {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .entry-track {
+      position: absolute;
+      inset: 0;
+      background-repeat: repeat-x;
+      background-size: 144px 108px;
+      animation: strip-scroll 10s linear infinite;
+      animation-play-state: paused;
+    }
+
+    body.is-playing .entry-track {
+      animation-play-state: running;
+    }
+
+    @keyframes strip-scroll {
+      from {
+        background-position: 0 0;
+      }
+      to {
+        background-position: -144px 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .entry-track {
+        animation: none;
+      }
+    }
+
     .frame video {
       display: block;
       width: 100%;
@@ -137,7 +189,7 @@
 
     @media (max-width: 480px) {
       body {
-        padding: 16px;
+        padding: 16px 0;
       }
 
       .frame {
@@ -157,6 +209,10 @@
 <body>
   <div class="boot-flash" aria-hidden="true"></div>
 
+  <a class="entry-strip" id="entryStrip" href="/demo/" aria-label="进入 Demo 页面">
+    <span class="entry-track" id="entryTrack"></span>
+  </a>
+
   <div class="frame">
     <video id="gameVideo" src="/assets/game/game-demo.mp4?v=4" controls loop playsinline preload="auto"></video>
   </div>
@@ -165,7 +221,19 @@
     (function(){
       var video = document.getElementById('gameVideo');
       var flash = document.querySelector('.boot-flash');
+      var entryTrack = document.getElementById('entryTrack');
       if (!video) return;
+
+      // 视频真正开始播放后再加载横幅素材，避免和首屏缓冲抢带宽
+      var stripLoaded = false;
+      function showStrip() {
+        if (entryTrack && !stripLoaded) {
+          entryTrack.style.backgroundImage = "url('/assets/game/entry-strip.gif?v=3')";
+          stripLoaded = true;
+        }
+        document.body.classList.add('is-playing');
+      }
+      video.addEventListener('playing', showStrip);
 
       var BUFFER_AHEAD = 2;   // 开播前先缓冲 2 秒，保证开头流畅
       var revealed = false;
@@ -195,38 +263,37 @@
         var W = window.innerWidth;
         var H = window.innerHeight;
         var mobile = W < 640;
-        var MAX = mobile ? 14 : 16;
+        var MAX = mobile ? 34 : 28;
         var tiles = [];
         var seq = 0;
         var running = true;
 
         function spawn() {
           if (!running || tiles.length >= MAX) return;
-          var s = mobile ? 58 + Math.random() * 46 : 64 + Math.random() * 72;
+          var s = mobile ? 62 + Math.random() * 58 : 64 + Math.random() * 72;
           var el = document.createElement('div');
           el.className = 'loading-tile';
           el.style.width = s + 'px';
           el.style.height = s + 'px';
           el.style.backgroundImage = 'url("' + MEMES[seq++ % MEMES.length] + '")';
 
-          // 从画面中心偏外的区域出现，再向外漂移
-          var x = W * 0.3 + Math.random() * Math.max(1, W * 0.58 - s);
-          var y = H * 0.3 + Math.random() * Math.max(1, H * 0.58 - s);
-          // 朝屏幕外的大致方向 + 随机偏差
-          var ang = Math.atan2(y + s / 2 - H / 2, x + s / 2 - W / 2) + (Math.random() - 0.5) * 1.4;
-          var sp = 55 + Math.random() * 75;
+          // 全屏随机出现，随机方向漂移
+          var x = Math.random() * Math.max(1, W - s);
+          var y = Math.random() * Math.max(1, H - s);
+          // 随机漂移方向，保证全屏密度均匀
+          var ang = Math.random() * Math.PI * 2;
+          var sp = 42 + Math.random() * 62;
 
           var t = {
             el: el,
+            size: s,
             x: x,
             y: y,
             ang: ang,
             sp: sp,
             phase: Math.random() * Math.PI * 2,
             rot: Math.random() * 360,
-            vr: Math.random() * 100 - 50,
-            born: performance.now(),
-            life: 10000 + Math.random() * 4000
+            vr: Math.random() * 100 - 50
           };
 
           el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + t.rot + 'deg)';
@@ -235,32 +302,33 @@
         }
 
         var last = performance.now();
+        var t0 = last;
         function frame(now) {
           if (!document.documentElement.contains(layer)) return;
           var dt = Math.min(0.05, (now - last) / 1000);
           last = now;
-          for (var i = tiles.length - 1; i >= 0; i--) {
+          var age = now - t0;
+          for (var i = 0; i < tiles.length; i++) {
             var t = tiles[i];
-            var age = now - t.born;
-            // 主方向朝外，叠加横向摆动形成不规则曲线
+            // 主方向叠加横向摆动形成不规则曲线
             var sway = Math.sin(age / 650 + t.phase) * 34;
             t.x += (Math.cos(t.ang) * t.sp - Math.sin(t.ang) * sway) * dt;
             t.y += (Math.sin(t.ang) * t.sp + Math.cos(t.ang) * sway) * dt;
             t.rot += t.vr * dt;
-            var fade = age > t.life - 800 ? Math.max(0, (t.life - age) / 800) : 1;
+            // 飘出屏幕后从对侧回绕，让整屏密度始终均匀
+            var m = t.size + 40;
+            if (t.x < -m) { t.x = W + m; t.y = Math.random() * H; }
+            else if (t.x > W + m) { t.x = -m; t.y = Math.random() * H; }
+            if (t.y < -m) { t.y = H + m; t.x = Math.random() * W; }
+            else if (t.y > H + m) { t.y = -m; t.x = Math.random() * W; }
             t.el.style.transform = 'translate3d(' + t.x.toFixed(1) + 'px,' + t.y.toFixed(1) + 'px,0) rotate(' + t.rot.toFixed(1) + 'deg)';
-            t.el.style.opacity = fade.toFixed(2);
-            if (age > t.life || t.x < -160 || t.x > W + 160 || t.y < -160 || t.y > H + 160) {
-              t.el.remove();
-              tiles.splice(i, 1);
-            }
           }
           requestAnimationFrame(frame);
         }
 
-        var burst = 12;
+        var burst = 26;
         for (var i = 0; i < burst; i++) spawn();
-        var timer = setInterval(spawn, 300);
+        var timer = setInterval(spawn, mobile ? 110 : 180);
         requestAnimationFrame(frame);
 
         return function stop() {
@@ -302,9 +370,9 @@
         document.body.appendChild(layer);
 
         var mobile = window.innerWidth < 640;
-        var MAX = mobile ? 5 : 11;
-        var sizeMin = mobile ? 40 : 52;
-        var sizeMax = mobile ? 68 : 100;
+        var MAX = mobile ? 10 : 11;
+        var sizeMin = mobile ? 58 : 52;
+        var sizeMax = mobile ? 102 : 100;
         var count = 0;
         var seq = 0;
 
@@ -331,10 +399,10 @@
 
         function loop() {
           spawn(false);
-          setTimeout(loop, 420 + Math.random() * 520);
+          setTimeout(loop, mobile ? 300 + Math.random() * 340 : 420 + Math.random() * 520);
         }
 
-        var burst = mobile ? 3 : 6;
+        var burst = 6;
         for (var i = 0; i < burst; i++) spawn(true);
         loop();
 
